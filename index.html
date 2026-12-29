@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Room Access DJ Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-sans: 'Google Sans', 'Roboto', sans-serif;
+      /* Light Mode Tokens */
+      --md-bg: #f0f4f9;
+      --md-surface: #ffffff;
+      --md-surface-2: #f8fafd;
+      --md-surface-3: #e9eef6;
+      --md-primary: #0b57d0;
+      --md-primary-container: #d3e3fd;
+      --md-on-primary-container: #041e49;
+      --md-secondary-container: #c2e7ff;
+      --md-on-secondary-container: #001d35;
+      --md-text: #1f1f1f;
+      --md-muted: #444746;
+      --md-divider: #e0e3e7;
+      --md-green: #146c2e;
+      --md-green-text: #ffffff;
+      --md-error: #b3261e;
+      --md-error-bg: #f9dedc;
+      --md-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      --md-shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.16);
+    }
+
+    /* Centered Notification Modal */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .sheet-backdrop.open {
+      display: flex;
+    }
+
+    .bottom-sheet {
+      width: 100%;
+      max-width: 420px;
+      background: var(--md-surface);
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: var(--md-shadow-lg);
+      animation: popIn 0.22s ease-out;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.92); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .drag-handle {
+      display: none;
+    }
+
+    [data-theme="dark"] {
+      /* Dark Mode Tokens */
+      --md-bg: #131314;
+      --md-surface: #1e1f20;
+      --md-surface-2: #282a2c;
+      --md-surface-3: #333537;
+      --md-primary: #a8c7fa;
+      --md-primary-container: #0842a0;
+      --md-on-primary-container: #d3e3fd;
+      --md-secondary-container: #004a77;
+      --md-on-secondary-container: #c2e7ff;
+      --md-text: #e3e3e3;
+      --md-muted: #c4c7c5;
+      --md-divider: #333537;
+      --md-green: #146c2e;
+      --md-green-text: #ffffff;
+      --md-error: #f2b8b5;
+      --md-error-bg: #410e0b;
+      --md-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      --md-shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: var(--font-sans);
+      background-color: var(--md-bg);
+      color: var(--md-text);
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* Responsive Mobile Frame (max-width: 480px centered) */
+    .app-shell {
+      max-width: 480px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: calc(80px + env(safe-area-inset-bottom));
+    }
+
+    /* Floating Pill Top App Bar */
+    .top-bar-wrapper {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      padding: 12px 16px 8px;
+      background: linear-gradient(to bottom, var(--md-bg) 75%, transparent);
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--md-surface);
+      border: 1px solid var(--md-divider);
+      border-radius: 999px;
+      padding: 8px 10px 8px 12px;
+      box-shadow: var(--md-shadow);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--md-primary-container);
+      color: var(--md-on-primary-container);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 16px;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .brand-logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .brand-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--md-text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .verified-badge {
+      width: 18px;
+      height: 18px;
+      color: #0095F6;
+      flex-shrink: 0;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chip-btn {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--md-divider);
+      background: var(--md-surface-3);
+      color: var(--md-text);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.2s ease;
+    }
+
+    .chip-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Main Content Layout */
+    .main-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 8px 16px 24px;
+      gap: 16px;
+    }
+
+    .centered-view {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--md-surface);
+      border: 1px solid var(--md-divider);
+      border-radius: 24px;
+      padding: 22px 20px;
+      box-shadow: var(--md-shadow);
+    }
+
+    .hero-card {
+      text-align: center;
+    }
+
+    .hero-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 18px;
+      background: var(--md-primary-container);
+      color: var(--md-on-primary-container);
+      display: grid;
+      place-items: center;
+      margin: 0 auto 14px;
+    }
+
+    .card-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--md-text);
+      margin-bottom: 6px;
+    }
+
+    .card-subtitle {
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--md-muted);
+      margin-bottom: 20px;
+    }
+
+    /* Form Fields */
+    .field {
+      text-align: left;
+      margin-bottom: 14px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--md-muted);
+      margin-bottom: 6px;
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .md-input {
+      width: 100%;
+      height: 48px;
+      border-radius: 12px;
+      border: 1px solid var(--md-divider);
+      background: var(--md-surface-2);
+      color: var(--md-text);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      padding: 0 46px 0 14px;
+      outline: none;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .md-input:focus {
+      border-color: var(--md-primary);
+      background: var(--md-surface);
+    }
+
+    .input-toggle {
+      position: absolute;
+      right: 6px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--md-muted);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--md-muted);
+      margin-bottom: 18px;
+      cursor: pointer;
+      user-select: none;
+      text-align: left;
+    }
+
+    .check-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--md-primary);
+      outline: none;
+      box-shadow: none;
+      cursor: pointer;
+    }
+
+    .check-row input[type="checkbox"]:focus {
+      outline: none;
+      box-shadow: none;
+    }
+
+    /* Alert Message */
+    .alert {
+      display: none;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--md-error-bg);
+      color: var(--md-error);
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 14px;
+      text-align: left;
+      line-height: 1.4;
+    }
+
+    .alert.show {
+      display: block;
+    }
+
+    /* Pill Buttons */
+    .btn {
+      width: 100%;
+      height: 46px;
+      border-radius: 999px;
+      border: none;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.2s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--md-primary);
+      color: #ffffff;
+    }
+
+    [data-theme="dark"] .btn-primary {
+      color: #041e49;
+    }
+
+    .btn-tonal {
+      background: var(--md-primary-container);
+      color: var(--md-on-primary-container);
+    }
+
+    .btn-green {
+      background: var(--md-green);
+      color: var(--md-green-text);
+    }
+
+    /* Status Pill */
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--md-divider);
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--md-secondary-container);
+      color: var(--md-on-secondary-container);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #146c2e;
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    .sync-text {
+      font-size: 12px;
+      color: var(--md-muted);
+    }
+
+    /* Credential Rows */
+    .cred-box {
+      background: var(--md-surface-2);
+      border: 1px solid var(--md-divider);
+      border-radius: 18px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .cred-box:last-of-type {
+      margin-bottom: 0;
+    }
+
+    .cred-meta {
+      min-width: 0;
+    }
+
+    .cred-label {
+      font-size: 12px;
+      color: var(--md-muted);
+      margin-bottom: 4px;
+      font-weight: 500;
+    }
+
+    .cred-value {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: var(--md-text);
+      word-break: break-all;
+    }
+
+    .copy-btn {
+      height: 40px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: none;
+      background: var(--md-primary-container);
+      color: var(--md-on-primary-container);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .copy-btn:active {
+      transform: scale(0.95);
+    }
+
+    .action-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    /* Info List */
+    .info-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--md-divider);
+      font-size: 14px;
+    }
+
+    .info-item:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .info-key {
+      color: var(--md-muted);
+    }
+
+    .info-val {
+      font-weight: 500;
+      color: var(--md-text);
+    }
+
+    /* Bottom Navigation Bar */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      background: var(--md-surface-2);
+      border-top: 1px solid var(--md-divider);
+      display: flex;
+      justify-content: space-around;
+      padding: 10px 8px calc(10px + env(safe-area-inset-bottom));
+      z-index: 40;
+    }
+
+    .nav-item {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--md-muted);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    .nav-pill {
+      width: 56px;
+      height: 30px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .nav-item.active {
+      color: var(--md-text);
+    }
+
+    .nav-item.active .nav-pill {
+      background: var(--md-secondary-container);
+      color: var(--md-on-secondary-container);
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: calc(88px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1f1f1f;
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 80;
+      white-space: nowrap;
+      box-shadow: var(--md-shadow-lg);
+    }
+
+    [data-theme="dark"] .toast {
+      background: #e3e3e3;
+      color: #1f1f1f;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Spinner */
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2.2px solid currentColor;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Floating Pill Top App Bar -->
+    <header class="top-bar-wrapper">
+      <div class="top-bar">
+        <div class="brand">
+          <div class="brand-logo">
+            <img src="https://pvtbro.carrd.co/assets/images/image02.jpg?v=f8571db0" alt="Room Access Logo" onerror="this.onerror=null; this.src='https://placehold.co/68x68/0b57d0/ffffff?text=R';" />
+          </div>
+          <div class="brand-title-wrap">
+            <span class="brand-title">DJ Room Access</span>
+            <!-- Meta Verified Scalloped Badge -->
+            <svg class="verified-badge" viewBox="0 0 24 24" fill="currentColor" aria-label="Verified">
+              <path d="M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81c-.66-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.33 2.19c-1.4-.46-2.91-.2-3.92.81s-1.26 2.52-.8 3.91c-1.31.67-2.2 1.91-2.2 3.34s.89 2.67 2.2 3.34c-.46 1.39-.21 2.9.8 3.91s2.52 1.26 3.91.81c.67 1.31 1.91 2.19 3.34 2.19s2.68-.88 3.34-2.19c1.39.45 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34zm-11.71 4.2L6.8 12.46l1.41-1.42 2.26 2.26 4.8-5.23 1.47 1.36-6.2 6.77z"/>
+            </svg>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button type="button" id="logoutTopBtn" class="chip-btn hidden">
+            Logout
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- LOGIN VIEW -->
+      <section id="loginView" class="centered-view">
+        <div class="card hero-card">
+          <div class="hero-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+          </div>
+          <h1 class="card-title">Member Login</h1>
+          <p class="card-subtitle">Enter your valid access key to unlock the live Room ID and Password.</p>
+
+          <form id="loginForm" autocomplete="off">
+            <div class="field">
+              <label for="accessKeyInput" class="field-label">Access Key</label>
+              <div class="input-wrap">
+                <input
+                  id="accessKeyInput"
+                  name="accessKey"
+                  type="password"
+                  class="md-input"
+                  placeholder="Enter your key"
+                  required
+                />
+                <button type="button" id="toggleKeyVisibility" class="input-toggle" aria-label="Show or hide key">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <label class="check-row">
+              <input type="checkbox" id="rememberKeyCheckbox" checked />
+              <span>Remember my key on this device</span>
+            </label>
+
+            <div id="loginError" class="alert" role="alert"></div>
+
+            <button type="submit" id="loginSubmitBtn" class="btn btn-primary">
+              <span>Verify & Unlock</span>
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- DASHBOARD VIEW (ROOM ID & PASSWORD) -->
+      <section id="dashboardView" class="centered-view hidden">
+        <div class="card">
+          <div class="status-row">
+            <span class="status-badge">
+              <span class="dot"></span>
+              Verified Live
+            </span>
+            <span id="lastSyncText" class="sync-text">Synced just now</span>
+          </div>
+
+          <h2 class="card-title" style="margin-bottom: 14px;">Room Credentials</h2>
+
+          <!-- Room ID -->
+          <div class="cred-box">
+            <div class="cred-meta">
+              <div class="cred-label">Room ID</div>
+              <div id="roomIdDisplay" class="cred-value">--</div>
+            </div>
+            <button type="button" class="copy-btn" data-copy-target="roomIdDisplay" data-label="Room ID">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              Copy
+            </button>
+          </div>
+
+          <!-- Room Password -->
+          <div class="cred-box">
+            <div class="cred-meta">
+              <div class="cred-label">Password</div>
+              <div id="roomPassDisplay" class="cred-value">--</div>
+            </div>
+            <button type="button" class="copy-btn" data-copy-target="roomPassDisplay" data-label="Password">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              Copy
+            </button>
+          </div>
+
+          <div class="action-grid">
+            <button type="button" id="copyBothBtn" class="btn btn-green">
+              Copy Both
+            </button>
+            <button type="button" id="refreshNowBtn" class="btn btn-tonal">
+              Refresh
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- DEDICATED SHEET INFO SCREEN -->
+      <section id="sheetInfoView" class="hidden" style="flex-direction: column; gap: 16px;">
+        <div class="card">
+          <h2 class="card-title" style="margin-bottom: 8px;">DJ ESPORTS ( <span style="color: #ea4335;">IDP</span> )</h2>
+          <p class="card-subtitle" style="margin-bottom: 16px;">
+            This app fetches the Key, Room ID, and Password directly from DJ ESPORTS. If the key is changed by DJ ESPORTS, you are automatically logged out within seconds.
+          </p>
+          <div class="info-item">
+            <span class="info-key">Sheet Format</span>
+            <span class="info-val">Col A: Key | B: Room ID | C: Pass</span>
+          </div>
+          <div class="info-item">
+            <span class="info-key">Auto-Logout Check</span>
+            <span class="info-val">Every 10s</span>
+          </div>
+          <div class="info-item">
+            <span class="info-key">Appearance</span>
+            <button type="button" id="themeToggleBtn" class="chip-btn" aria-label="Toggle theme">
+              <span id="themeIcon">🌙</span>
+              <span id="themeLabel">Switch Theme</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title" style="font-size: 16px; margin-bottom: 8px;">Developer Details</h3>
+          <div class="info-item">
+            <span class="info-key">Powered By</span>
+            <span class="info-val" style="font-weight: 700;">DJ ESPORTS</span>
+          </div>
+          <div class="info-item">
+            <span class="info-key">Contact Number</span>
+            <span class="info-val">9034165729</span>
+          </div>
+          <div class="action-grid" style="margin-top: 16px;">
+            <a href="https://wa.me/919034165729" target="_blank" rel="noopener noreferrer" class="btn btn-green" style="text-decoration: none;">
+              WhatsApp
+            </a>
+            <a href="https://djesports.onrender.com" target="_blank" rel="noopener noreferrer" class="btn btn-tonal" style="text-decoration: none;">
+              Website
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="bottom-nav" aria-label="Primary Navigation">
+      <button type="button" class="nav-item active" id="navHomeBtn" data-tab="home">
+        <span class="nav-pill">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+            <polyline points="9 22 9 12 15 12 15 22"></polyline>
+          </svg>
+        </span>
+        <span>Access</span>
+      </button>
+      <button type="button" class="nav-item" id="navInfoBtn" data-tab="info">
+        <span class="nav-pill">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+          </svg>
+        </span>
+        <span>Info</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Notification Popup (Material 3 Bottom Sheet) -->
+  <div id="notifBackdrop" class="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="notifTitle">
+    <div class="bottom-sheet">
+      <div class="drag-handle"></div>
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+        <h3 id="notifTitle" class="card-title" style="margin: 0; font-size: 18px;">Notification</h3>
+      </div>
+      <img
+        id="notifBannerImg"
+        src=""
+        alt="Notification Banner"
+        class="hidden"
+        style="width: 100%; max-height: 220px; object-fit: cover; border-radius: 16px; margin-bottom: 12px; border: 1px solid var(--md-divider);"
+        onerror="this.classList.add('hidden');"
+      />
+      <p id="notifMessageText" class="card-subtitle" style="margin-bottom: 16px; text-align: left; white-space: pre-line;"></p>
+      <a
+        id="notifLinkBtn"
+        href="#"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="btn btn-primary hidden"
+        style="text-decoration: none; margin-bottom: 10px;"
+      >
+        Open Link
+      </a>
+      <button type="button" id="dismissNotifBtn" class="btn btn-tonal">
+        Okay, Got it
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Google Sheet Configuration
+     * Source: https://docs.google.com/spreadsheets/d/1DgbSQIWIF4NAtoN6hebSlrMa9XWLw1wp9MMDinneXGs/edit
+     * Public CSV export endpoint for live sync (requires sheet view access: "Anyone with the link can view").
+     */
+    const SHEET_ID = '1DgbSQIWIF4NAtoN6hebSlrMa9XWLw1wp9MMDinneXGs';
+    const SHEET_CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv`;
+    const SYNC_INTERVAL_MS = 10000; // Check every 10 seconds
+
+    const STORAGE_KEYS = {
+      theme: 'room_app_theme',
+      savedKey: 'room_app_saved_key',
+      sessionKey: 'room_app_active_key'
+    };
+
+    // DOM Elements
+    const loginView = document.getElementById('loginView');
+    const dashboardView = document.getElementById('dashboardView');
+    const sheetInfoView = document.getElementById('sheetInfoView');
+    const loginForm = document.getElementById('loginForm');
+    const accessKeyInput = document.getElementById('accessKeyInput');
+    const toggleKeyVisibility = document.getElementById('toggleKeyVisibility');
+    const rememberKeyCheckbox = document.getElementById('rememberKeyCheckbox');
+    const loginError = document.getElementById('loginError');
+    const loginSubmitBtn = document.getElementById('loginSubmitBtn');
+    const logoutTopBtn = document.getElementById('logoutTopBtn');
+    const roomIdDisplay = document.getElementById('roomIdDisplay');
+    const roomPassDisplay = document.getElementById('roomPassDisplay');
+    const lastSyncText = document.getElementById('lastSyncText');
+    const activeKeyMasked = document.getElementById('activeKeyMasked');
+    const sheetStatusVal = document.getElementById('sheetStatusVal');
+    const copyBothBtn = document.getElementById('copyBothBtn');
+    const refreshNowBtn = document.getElementById('refreshNowBtn');
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    const themeIcon = document.getElementById('themeIcon');
+    const themeLabel = document.getElementById('themeLabel');
+    const navHomeBtn = document.getElementById('navHomeBtn');
+    const navInfoBtn = document.getElementById('navInfoBtn');
+    const toast = document.getElementById('toast');
+    const notifBackdrop = document.getElementById('notifBackdrop');
+    const notifBannerImg = document.getElementById('notifBannerImg');
+    const notifMessageText = document.getElementById('notifMessageText');
+    const notifLinkBtn = document.getElementById('notifLinkBtn');
+    const dismissNotifBtn = document.getElementById('dismissNotifBtn');
+
+    let syncTimer = null;
+    let activeKey = '';
+    let toastTimer = null;
+    let currentTab = 'home';
+    let lastNotifSignature = '';
+
+    // Notification Popup Helper
+    function showNotificationPopup(notifText, notifLink) {
+      // Clean out any stray surrounding quotes or whitespace from CSV
+      const content = (notifText || '').replace(/^"+|"+$/g, '').trim();
+      const link = (notifLink || '').replace(/^"+|"+$/g, '').trim();
+      const hasValidLink = /^https?:\/\/.+/i.test(link);
+
+      if (!content && !hasValidLink) {
+        lastNotifSignature = '';
+        hideNotificationPopup();
+        return;
+      }
+
+      const signature = `${content}|${hasValidLink ? link : ''}`;
+      if (signature === lastNotifSignature) return;
+      lastNotifSignature = signature;
+
+      // Check if content is an image URL (banner)
+      const isImageUrl = /^https?:\/\/.+\.(png|jpe?g|webp|gif)(\?.*)?$/i.test(content);
+      if (isImageUrl) {
+        notifBannerImg.src = content;
+        notifBannerImg.classList.remove('hidden');
+        notifMessageText.textContent = '';
+        notifMessageText.classList.add('hidden');
+      } else {
+        notifBannerImg.classList.add('hidden');
+        notifBannerImg.src = '';
+        notifMessageText.textContent = content;
+        notifMessageText.classList.toggle('hidden', !content);
+      }
+
+      // Show link button if valid URL is present
+      if (hasValidLink) {
+        notifLinkBtn.href = link;
+        notifLinkBtn.classList.remove('hidden');
+      } else {
+        notifLinkBtn.classList.add('hidden');
+        notifLinkBtn.href = '#';
+      }
+
+      notifBackdrop.classList.add('open');
+    }
+
+    function hideNotificationPopup() {
+      notifBackdrop.classList.remove('open');
+    }
+
+    dismissNotifBtn.addEventListener('click', hideNotificationPopup);
+    notifBackdrop.addEventListener('click', (e) => {
+      if (e.target === notifBackdrop) hideNotificationPopup();
+    });
+
+    // Theme Management
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem(STORAGE_KEYS.theme, theme);
+      if (theme === 'dark') {
+        themeIcon.textContent = '☀️';
+        themeLabel.textContent = 'Light Mode';
+      } else {
+        themeIcon.textContent = '🌙';
+        themeLabel.textContent = 'Dark Mode';
+      }
+    }
+
+    function initTheme() {
+      const saved = localStorage.getItem(STORAGE_KEYS.theme);
+      if (saved === 'dark' || saved === 'light') {
+        applyTheme(saved);
+      } else {
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        applyTheme(prefersDark ? 'dark' : 'light');
+      }
+    }
+
+    // Toast Helper
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2600);
+    }
+
+    // Clipboard Copy Helper (uses execCommand for iframe compatibility)
+    function copyText(text, label) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.left = '-9999px';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(`${label} copied`);
+      } catch (err) {
+        showToast(`Failed to copy ${label}`);
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // Tab Navigation
+    function switchTab(tab) {
+      currentTab = tab;
+      if (tab === 'info') {
+        loginView.classList.add('hidden');
+        dashboardView.classList.add('hidden');
+        sheetInfoView.classList.remove('hidden');
+        sheetInfoView.style.display = 'flex';
+        navInfoBtn.classList.add('active');
+        navHomeBtn.classList.remove('active');
+      } else {
+        sheetInfoView.classList.add('hidden');
+        sheetInfoView.style.display = 'none';
+        if (activeKey) {
+          dashboardView.classList.remove('hidden');
+          loginView.classList.add('hidden');
+        } else {
+          loginView.classList.remove('hidden');
+          dashboardView.classList.add('hidden');
+        }
+        navHomeBtn.classList.add('active');
+        navInfoBtn.classList.remove('active');
+      }
+    }
+
+    themeToggleBtn.addEventListener('click', () => {
+      const current = document.documentElement.getAttribute('data-theme') || 'light';
+      applyTheme(current === 'dark' ? 'light' : 'dark');
+    });
+
+    // Simple CSV line parser
+    function parseCSV(csvText) {
+      const rows = [];
+      const lines = csvText.split(/\r?\n/).filter(l => l.trim() !== '');
+      for (const line of lines) {
+        const cols = [];
+        let cur = '';
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') {
+              cur += '"';
+              i++;
+            } else {
+              inQuotes = !inQuotes;
+            }
+          } else if (ch === ',' && !inQuotes) {
+            cols.push(cur.trim());
+            cur = '';
+          } else {
+            cur += ch;
+          }
+        }
+        cols.push(cur.trim());
+        rows.push(cols);
+      }
+      return rows;
+    }
+
+    // Fetch live credentials from Google Sheet
+    async function fetchSheetData() {
+      const url = `${SHEET_CSV_URL}&_ts=${Date.now()}`;
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) {
+        throw new Error('Unable to reach Google Sheet.');
+      }
+      const csv = await res.text();
+      const rows = parseCSV(csv);
+      if (!rows.length) {
+        throw new Error('Sheet is empty.');
+      }
+
+      // Skip header row if first row contains words like "key", "room", or "pass"
+      let startIdx = 0;
+      const firstRowJoined = rows[0].join(' ').toLowerCase();
+      if (firstRowJoined.includes('key') || firstRowJoined.includes('room') || firstRowJoined.includes('pass')) {
+        startIdx = 1;
+      }
+
+      const dataRows = rows.slice(startIdx).filter(r => r.length >= 1 && r[0]);
+      if (!dataRows.length) {
+        throw new Error('No key found in sheet.');
+      }
+
+      // Supports multiple rows (matches any valid key) or single row: [Key, Room ID, Password, Notification/Banner, Link]
+      return dataRows.map(r => ({
+        key: (r[0] || '').trim(),
+        roomId: (r[1] || 'Not set').trim(),
+        password: (r[2] || 'Not set').trim(),
+        notification: (r[3] || '').trim(),
+        notifLink: (r[4] || '').trim()
+      }));
+    }
+
+    function showError(msg) {
+      loginError.textContent = msg;
+      loginError.classList.add('show');
+    }
+
+    function clearError() {
+      loginError.textContent = '';
+      loginError.classList.remove('show');
+    }
+
+    function maskKey(key) {
+      if (!key) return '••••••';
+      if (key.length <= 2) return '••';
+      return key.slice(0, 2) + '•'.repeat(Math.min(key.length - 2, 6));
+    }
+
+    function updateSyncTime() {
+      const now = new Date();
+      lastSyncText.textContent = `Synced ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+    }
+
+    function enterDashboard(record) {
+      activeKey = record.key;
+      sessionStorage.setItem(STORAGE_KEYS.sessionKey, activeKey);
+
+      roomIdDisplay.textContent = record.roomId;
+      roomPassDisplay.textContent = record.password;
+      if (activeKeyMasked) activeKeyMasked.textContent = maskKey(activeKey);
+      if (sheetStatusVal) sheetStatusVal.textContent = 'Connected';
+      updateSyncTime();
+
+      logoutTopBtn.classList.remove('hidden');
+      switchTab('home');
+
+      showNotificationPopup(record.notification, record.notifLink);
+
+      startAutoSync();
+    }
+
+    function logoutUser(reason = '') {
+      stopAutoSync();
+      activeKey = '';
+      sessionStorage.removeItem(STORAGE_KEYS.sessionKey);
+
+      logoutTopBtn.classList.add('hidden');
+      switchTab('home');
+
+      if (reason) {
+        showError(reason);
+        showToast(reason);
+      } else {
+        clearError();
+        showToast('Logged out');
+      }
+    }
+
+    // Periodic check: if the key changes or is removed from Google Sheet, auto-logout
+    async function verifyLiveSession(showFeedback = false) {
+      if (!activeKey) return;
+      try {
+        const records = await fetchSheetData();
+        const match = records.find(item => item.key === activeKey);
+        if (!match) {
+          logoutUser('Key changed in DJ ESPORTS. You have been logged out automatically.');
+          return;
+        }
+        roomIdDisplay.textContent = match.roomId;
+        roomPassDisplay.textContent = match.password;
+        if (sheetStatusVal) sheetStatusVal.textContent = 'Connected';
+        updateSyncTime();
+        showNotificationPopup(match.notification, match.notifLink);
+        if (showFeedback) {
+          showToast('Room details refreshed');
+        }
+      } catch (err) {
+        if (sheetStatusVal) sheetStatusVal.textContent = 'Retrying...';
+        if (showFeedback) {
+          showToast('Sync failed. Retrying shortly.');
+        }
+      }
+    }
+
+    function startAutoSync() {
+      stopAutoSync();
+      syncTimer = setInterval(() => verifyLiveSession(false), SYNC_INTERVAL_MS);
+    }
+
+    function stopAutoSync() {
+      if (syncTimer) {
+        clearInterval(syncTimer);
+        syncTimer = null;
+      }
+    }
+
+    // Login Form Submit
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearError();
+
+      const enteredKey = accessKeyInput.value.trim();
+      if (!enteredKey) {
+        showError('Please enter your access key.');
+        return;
+      }
+
+      loginSubmitBtn.disabled = true;
+      loginSubmitBtn.innerHTML = `<span class="spinner"></span><span>Checking Sheet...</span>`;
+
+      try {
+        const records = await fetchSheetData();
+        const match = records.find(item => item.key === enteredKey);
+
+        if (!match) {
+          showError('Invalid access key. Please check and try again.');
+          return;
+        }
+
+        if (rememberKeyCheckbox.checked) {
+          localStorage.setItem(STORAGE_KEYS.savedKey, enteredKey);
+        } else {
+          localStorage.removeItem(STORAGE_KEYS.savedKey);
+        }
+
+        enterDashboard(match);
+        showToast('Login successful');
+      } catch (err) {
+        showError('Could not verify key. Make sure your Google Sheet is set to "Anyone with the link can view".');
+      } finally {
+        loginSubmitBtn.disabled = false;
+        loginSubmitBtn.innerHTML = `<span>Verify & Unlock</span>`;
+      }
+    });
+
+    // Show/hide password toggle
+    toggleKeyVisibility.addEventListener('click', () => {
+      accessKeyInput.type = accessKeyInput.type === 'password' ? 'text' : 'password';
+    });
+
+    // Copy buttons
+    document.querySelectorAll('[data-copy-target]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.getAttribute('data-copy-target');
+        const label = btn.getAttribute('data-label') || 'Text';
+        const val = document.getElementById(targetId).textContent.trim();
+        copyText(val, label);
+      });
+    });
+
+    copyBothBtn.addEventListener('click', () => {
+      const id = roomIdDisplay.textContent.trim();
+      const pass = roomPassDisplay.textContent.trim();
+      copyText(`Room ID: ${id}\nPassword: ${pass}`, 'Room ID & Password');
+    });
+
+    refreshNowBtn.addEventListener('click', () => verifyLiveSession(true));
+    logoutTopBtn.addEventListener('click', () => logoutUser(''));
+
+    // Bottom Navigation tab switching
+    navHomeBtn.addEventListener('click', () => switchTab('home'));
+    navInfoBtn.addEventListener('click', () => switchTab('info'));
+
+    // Initialize App
+    initTheme();
+    const remembered = localStorage.getItem(STORAGE_KEYS.savedKey);
+    if (remembered) {
+      accessKeyInput.value = remembered;
+    }
+
+    const existingSessionKey = sessionStorage.getItem(STORAGE_KEYS.sessionKey);
+    if (existingSessionKey) {
+      activeKey = existingSessionKey;
+      loginView.classList.add('hidden');
+      dashboardView.classList.remove('hidden');
+      logoutTopBtn.classList.remove('hidden');
+      if (activeKeyMasked) activeKeyMasked.textContent = maskKey(activeKey);
+      verifyLiveSession(false).then(() => {
+        if (activeKey) startAutoSync();
+      });
+    } else {
+      // Check and show notification immediately when website opens (before login)
+      fetchSheetData()
+        .then(records => {
+          const notifRecord = records.find(item => item.notification || item.notifLink);
+          if (notifRecord) {
+            showNotificationPopup(notifRecord.notification, notifRecord.notifLink);
+          }
+        })
+        .catch(() => {
+          // Silently ignore if sheet is unreachable on initial load
+        });
+    }
+  </script>
+</body>
+</html>
