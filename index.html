@@ -704,7 +704,7 @@
             <div id="loginError" class="alert" role="alert"></div>
 
             <button type="submit" id="loginSubmitBtn" class="btn btn-primary">
-              <span>Verify & Unlock</span>
+              <span>Login</span>
             </button>
           </form>
         </div>
@@ -1247,7 +1247,7 @@
         showError('Could not verify key. Make sure your Google Sheet is set to "Anyone with the link can view".');
       } finally {
         loginSubmitBtn.disabled = false;
-        loginSubmitBtn.innerHTML = `<span>Verify & Unlock</span>`;
+        loginSubmitBtn.innerHTML = `<span>Login</span>`;
       }
     });
 
